@@ -29,10 +29,17 @@
     <File Path=".github\workflows\nightly.yml" />
     <File Path=".github\workflows\pr.yml" />
   </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/SecureHive.Pagination.SampleApi/SecureHive.Pagination.SampleApi.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <File Path="src\Directory.Build.props" />
+    <Project Path="src/SecureHive.Pagination.Generator/SecureHive.Pagination.Generator.csproj" />
+    <Project Path="src/SecureHive.Pagination/SecureHive.Pagination.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests\Directory.Build.props" />
+    <Project Path="tests/SecureHive.Pagination.IntegrationTest/SecureHive.Pagination.IntegrationTest.csproj" />
+    <Project Path="tests/SecureHive.Pagination.Test/SecureHive.Pagination.Test.csproj" />
   </Folder>
 </Solution>

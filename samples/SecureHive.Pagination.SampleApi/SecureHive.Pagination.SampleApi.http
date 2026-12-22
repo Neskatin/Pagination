@@ -1,0 +1,207 @@
+@host = https://localhost:7216
+
+### Health
+GET {{host}}/
+
+### Search customers: filter by name, sort by age descending, first page
+POST {{host}}/customers/search
+Content-Type: application/json
+
+{
+  "page": 1,
+  "pageSize": 2,
+  "filters": [
+    {
+      "field": "name",
+      "operator": "StartsWith",
+      "value": "An"
+    }
+  ],
+  "sorts": [
+    {
+      "field": "age",
+      "descending": true
+    }
+  ],
+  "groups": []
+}
+
+### Search customers: city IN filter
+POST {{host}}/customers/search
+Content-Type: application/json
+
+{
+  "page": 1,
+  "pageSize": 10,
+  "filters": [
+    {
+      "field": "city",
+      "operator": "In",
+      "value": ["Zurich", "Basel"]
+    }
+  ],
+  "sorts": [
+    {
+      "field": "name"
+    }
+  ],
+  "groups": []
+}
+
+### Search customers: decimal/date filters and group validation
+POST {{host}}/customers/search
+Content-Type: application/json
+
+{
+  "page": 1,
+  "pageSize": 10,
+  "filters": [
+    {
+      "field": "balance",
+      "operator": "GreaterThanOrEqual",
+      "value": "50.25"
+    },
+    {
+      "field": "created",
+      "operator": "LessThan",
+      "value": "2024-02-01T00:00:00Z"
+    }
+  ],
+  "sorts": [
+    {
+      "field": "created",
+      "descending": true
+    }
+  ],
+  "groups": [
+    {
+      "field": "city"
+    }
+  ]
+}
+
+### Invalid request: sorting by an unconfigured field
+POST {{host}}/customers/search
+Content-Type: application/json
+
+{
+  "page": 1,
+  "pageSize": 10,
+  "filters": [],
+  "sorts": [
+    {
+      "field": "active"
+    }
+  ],
+  "groups": []
+}
+
+### Keyset pagination: first page by created date
+POST {{host}}/customers/search/keyset
+Content-Type: application/json
+
+{
+  "pageSize": 2,
+  "filters": [],
+  "sorts": [
+    {
+      "field": "created"
+    }
+  ],
+  "groups": []
+}
+
+### Keyset pagination: next page using the previous response's next cursor
+POST {{host}}/customers/search/keyset
+Content-Type: application/json
+
+{
+  "pageSize": 2,
+  "after": {
+    "values": [
+      {
+        "field": "created",
+        "value": "2024-01-25T08:00:00+00:00"
+      }
+    ]
+  },
+  "filters": [],
+  "sorts": [
+    {
+      "field": "created"
+    }
+  ],
+  "groups": []
+}
+
+### Keyset pagination: descending by age after cursor
+POST {{host}}/customers/search/keyset
+Content-Type: application/json
+
+{
+  "pageSize": 2,
+  "after": {
+    "values": [
+      {
+        "field": "age",
+        "value": 36
+      }
+    ]
+  },
+  "filters": [],
+  "sorts": [
+    {
+      "field": "age",
+      "descending": true
+    }
+  ],
+  "groups": []
+}
+
+### Keyset pagination: composite key first page by city + id
+POST {{host}}/customers/search/keyset
+Content-Type: application/json
+
+{
+  "pageSize": 2,
+  "filters": [],
+  "sorts": [
+    {
+      "field": "city"
+    },
+    {
+      "field": "id"
+    }
+  ],
+  "groups": []
+}
+
+### Keyset pagination: composite key next page by city + id
+POST {{host}}/customers/search/keyset
+Content-Type: application/json
+
+{
+  "pageSize": 2,
+  "after": {
+    "values": [
+      {
+        "field": "city",
+        "value": "Bern"
+      },
+      {
+        "field": "id",
+        "value": 1
+      }
+    ]
+  },
+  "filters": [],
+  "sorts": [
+    {
+      "field": "city"
+    },
+    {
+      "field": "id"
+    }
+  ],
+  "groups": []
+}

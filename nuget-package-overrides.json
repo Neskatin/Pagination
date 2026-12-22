@@ -1,8 +1,20 @@
 [
   {
+    "Id": "Microsoft.Data.SqlClient.SNI.runtime",
+    "Version": "7.1.2",
+    "License": "Microsoft-.NET-Library",
+    "LicenseUrl": "https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/7.1.2/License"
+  },
+  {
     "Id": "Microsoft.Testing.Extensions.CodeCoverage",
-    "Version": "18.6.2",
-    "License": "MIT",
-    "LicenseUrl": "https://github.com/microsoft/codecoverage/blob/main/LICENSE"
+    "Version": "18.12.0",
+    "License": "Microsoft-.NET-Library",
+    "LicenseUrl": "https://www.nuget.org/packages/Microsoft.Testing.Extensions.CodeCoverage/18.12.0/License"
+  },
+  {
+    "Id": "SQLite",
+    "Version": "3.53.4",
+    "License": "blessing",
+    "LicenseUrl": "https://sqlite.org/copyright.html"
   }
 ]

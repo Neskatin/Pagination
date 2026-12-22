@@ -1,231 +1,368 @@
-# Blueprint.Dotnet
+# SecureHive.Pagination
 
-[![PR Validation](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/pr.yml/badge.svg)](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/pr.yml)
-[![Nightly](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/nightly.yml/badge.svg)](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/nightly.yml)
-[![Deployment](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/deployment.yml/badge.svg)](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/deployment.yml)
+[![PR Validation](https://github.com/Neskatin/Pagination/actions/workflows/pr.yml/badge.svg)](https://github.com/Neskatin/Pagination/actions/workflows/pr.yml)
+[![Nightly](https://github.com/Neskatin/Pagination/actions/workflows/nightly.yml/badge.svg)](https://github.com/Neskatin/Pagination/actions/workflows/nightly.yml)
+[![Deployment](https://github.com/Neskatin/Pagination/actions/workflows/deployment.yml/badge.svg)](https://github.com/Neskatin/Pagination/actions/workflows/deployment.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Blueprint/Boilerplate for .NET projects.
+Source-generated pagination, filtering, sorting, keyset pagination, and request validation for `IQueryable<TEntity>` queries.
 
-<!-- blueprint:start -->
-## Using this template
+The library lets your frontend send a generic pagination request while your backend controls exactly which fields and operations are allowed. The source generator emits profile-specific query code, so configured fields become direct member access such as `entity.Name` or `entity.Address.City` instead of runtime string-based property lookup.
 
-This repository is a GitHub template. It gives a new .NET repository a ready-made
-build setup, CI/CD pipelines, dependency updates, license checks, and AI agent
-instructions, so you can start writing code right away.
+## Packages
 
-### What's included
+The packages are published to [GitHub Packages](https://github.com/Neskatin/Pagination/packages). Install the runtime package and the source generator package:
 
-| Area                 | What you get                                                                                                   |
-|----------------------|----------------------------------------------------------------------------------------------------------------|
-| Build                | .NET 11 SDK pinned in `global.json`, shared `Directory.Build.props`, nullable enabled, warnings as errors      |
-| Packages             | Central package management, transitive pinning, lock files (locked restore in CI)                              |
-| NuGet sources        | `NuGet.config` with nuget.org and GitHub Packages, scoped via package source mapping                           |
-| Tests                | xUnit v3 on Microsoft.Testing.Platform, code coverage and TRX reports preconfigured for everything in `tests/` |
-| Code style           | Extensive `.editorconfig`, enforced with `dotnet format`                                                       |
-| Versioning           | GitVersion (ContinuousDelivery) with `+semver:` commit message bumps                                           |
-| CI/CD                | PR validation, nightly validation with NuGet Audit, deployment to GitHub Packages with repository tags         |
-| Dependency updates   | Renovate configuration for NuGet packages, the .NET SDK, and .NET tools                                        |
-| License compliance   | `nuget-license` with an allow-list of licenses                                                                 |
-| AI agents            | `AGENTS.md` with coding, testing, and architecture rules, referenced by `CLAUDE.md` and `GEMINI.md`            |
-| Developer experience | `Makefile` with shortcuts, issue templates, PR template, changelog                                             |
-
-### Create a new project
-
-1. Click **Use this template** on [GitHub](https://github.com/Neskatin/Blueprint.Dotnet) and create your repository.
-2. Clone the new repository and run the setup script from its root:
-
-   ```bash
-   ./setup.sh
-   ```
-
-   The script asks for a few values and suggests defaults from the folder name,
-   the git remote, and `Directory.Build.props`. To run it without prompts:
-
-   ```bash
-   ./setup.sh --name My.Project --description "My project" --yes
-   ```
-
-   Run `./setup.sh --help` for all options. Execute the script, do not `source` it.
-
-3. Review the changes, then commit and push:
-
-   ```bash
-   git status && git diff
-   git add -A && git commit -m "Initialize My.Project from Blueprint.Dotnet" && git push
-   ```
-
-### What `setup.sh` does
-
-- Replaces the template name, repository URL, and description in all files
-- Renames `Blueprint.Dotnet.slnx` to `<ProjectName>.slnx`
-- Points the GitHub Packages NuGet source to the owner of your repository
-- Updates authors, company, and the license year
-- Enables the GitHub workflows (they are disabled in the template repository itself)
-- Removes this section from the README
-- Optionally, with the GitHub CLI (`gh`): creates the GitHub environment for
-  publishing and sets the default GitHub Actions token to read-only
-- Deletes itself (keep it with `--keep-script`)
-
-Requirements: `bash`, `perl`, and `git`. `gh` (authenticated) and `jq` are optional.
-
-### After setup
-
-- Install the [Mend Renovate GitHub App](https://github.com/apps/renovate) for your repository.
-- Add the Renovate secret `GITHUB_PACKAGES_TOKEN` (classic PAT with `read:packages`)
-  in the [Mend developer portal](https://developer.mend.io).
-- Protect `main` and require the **PR Validation** checks.
-- Add your first projects (see [Project structure](#project-structure)).
-<!-- blueprint:end -->
-
-## Prerequisites
-
-- [.NET SDK 11](https://dotnet.microsoft.com/download) (the exact version is pinned in `global.json`)
-- `make` (optional, for the shortcuts below)
-
-## Getting started
-
-```bash
-make restore   # restore local tools and NuGet packages
-make build     # build the solution
-make test      # run all tests
+```xml
+<PackageReference Include="SecureHive.Pagination" Version="x.y.z" />
+<PackageReference Include="SecureHive.Pagination.Generator" Version="x.y.z" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 ```
 
-Before you open a pull request, run all checks at once:
+`SecureHive.Pagination` contains the request/result DTOs, attributes, enums, and runtime conversion helpers.
 
-```bash
-make check     # restore, build, test, lint, license
+`SecureHive.Pagination.Generator` emits the strongly typed pagination code at compile time.
+
+The runtime package does not depend on EF Core. The generated methods work with `IQueryable<TEntity>`, so they can be used with EF Core or other LINQ providers that can translate the generated query.
+
+## Configure Fields
+
+You can configure pagination in two ways:
+
+- Put attributes directly on the entity.
+- Keep the entity clean and define a separate pagination profile class.
+
+Both styles generate the same kind of methods and can be used side by side.
+
+### Entity Attribute Style
+
+Use this style when you are fine with pagination metadata on your entity.
+
+```csharp
+using System.Text.Json.Serialization;
+using SecureHive.Pagination;
+
+[PaginationProfile]
+public sealed partial class Customer
+{
+    [PaginationField(Filters = PaginationFilterOperations.Equals | PaginationFilterOperations.In, Sort = true)]
+    public int Id { get; init; }
+
+    [JsonPropertyName("fullName")]
+    [PaginationField("name", Filters = PaginationFilterOperations.Contains | PaginationFilterOperations.StartsWith, Sort = true)]
+    public string Name { get; init; } = string.Empty;
+
+    [PaginationField(Filters = PaginationFilterOperations.GreaterThanOrEqual | PaginationFilterOperations.LessThanOrEqual, Sort = true)]
+    public int Age { get; init; }
+
+    [PaginationField("country", nameof(CustomerAddress.Country), Filters = PaginationFilterOperations.Equals)]
+    public CustomerAddress Address { get; init; } = new();
+}
+
+public sealed class CustomerAddress
+{
+    [PaginationField("city", Filters = PaginationFilterOperations.Equals | PaginationFilterOperations.In, Sort = true, Group = true)]
+    public string City { get; init; } = string.Empty;
+
+    public string Country { get; init; } = string.Empty;
+}
 ```
 
-### Make targets
+Notes:
 
-| Target          | Description                                                  |
-|-----------------|--------------------------------------------------------------|
-| `make help`     | List all targets                                             |
-| `make restore`  | Restore local dotnet tools and NuGet packages                |
-| `make build`    | Build the solution                                           |
-| `make test`     | Run all tests                                                |
-| `make coverage` | Run tests with code coverage and create an HTML report       |
-| `make format`   | Apply code formatting                                        |
-| `make lint`     | Check code formatting without changing files                 |
-| `make license`  | Check the licenses of all NuGet packages                     |
-| `make outdated` | List outdated NuGet packages                                 |
-| `make version`  | Show the version calculated by GitVersion                    |
-| `make clean`    | Remove build output and test results                         |
-| `make check`    | Run all pre-PR checks                                        |
+- `[PaginationProfile]` on the entity tells the generator to create pagination methods on that partial entity type.
+- `[PaginationField]` without arguments uses the property name as both the frontend field name and the entity path.
+- `[PaginationField("name")]` maps the frontend field `name` to the current property.
+- `[PaginationField("country", nameof(CustomerAddress.Country))]` on `Address` maps the frontend field `country` to `Address.Country`.
+- Nested types are scanned, so `[PaginationField("city")]` on `CustomerAddress.City` maps to `Address.City`.
+- Pagination attributes do not affect JSON serialization. Use normal JSON attributes such as `[JsonPropertyName]` independently.
 
-Use `CONFIGURATION=Release` to build in release mode, e.g. `make build CONFIGURATION=Release`.
+The generated methods are available on `Customer`:
 
-Without `make`, use the `dotnet` CLI directly:
-
-```bash
-dotnet tool restore
-dotnet build
-dotnet test
-dotnet format
+```csharp
+var result = Customer.ToPagedResult(db.Customers.AsNoTracking(), request);
 ```
 
-### Private GitHub Packages
+### Separate Profile Style
 
-Packages matching `SecureHive.*` are restored from GitHub Packages. CI authenticates
-this source automatically. Locally, authenticate once with a personal access token
-with the `read:packages` scope:
+Use this style when you do not want pagination attributes on your entity.
 
-```bash
-dotnet nuget update source GitHub -u <github-user> -p <token> --store-password-in-clear-text
+```csharp
+using SecureHive.Pagination;
+
+[PaginationProfile(typeof(Customer))]
+[PaginationField("id", nameof(Customer.Id), Filters = PaginationFilterOperations.Equals | PaginationFilterOperations.In, Sort = true)]
+[PaginationField(
+    "name",
+    nameof(Customer.Name),
+    Filters = PaginationFilterOperations.Equals |
+              PaginationFilterOperations.Contains |
+              PaginationFilterOperations.StartsWith |
+              PaginationFilterOperations.In,
+    Sort = true)]
+[PaginationField("city", "Address.City", Filters = PaginationFilterOperations.Equals | PaginationFilterOperations.In, Sort = true, Group = true)]
+public static partial class CustomerPagination;
 ```
 
-On Windows, you can omit `--store-password-in-clear-text`.
+The generated methods are available on `CustomerPagination`:
 
-## Project structure
+```csharp
+var result = CustomerPagination.ToPagedResult(db.Customers.AsNoTracking(), request);
+```
+
+## Use In An API
+
+Minimal API example:
+
+```csharp
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using SecureHive.Pagination;
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
+
+app.MapPost("/customers/search", (PaginationRequest request, AppDbContext db) =>
+{
+    try
+    {
+        var result = CustomerPagination.ToPagedResult(db.Customers.AsNoTracking(), request);
+        return Results.Ok(result);
+    }
+    catch (PaginationConfigurationException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+});
+
+app.MapPost("/customers/search/keyset", (KeysetPaginationRequest request, AppDbContext db) =>
+{
+    try
+    {
+        var result = CustomerPagination.ToKeysetPagedResult(db.Customers.AsNoTracking(), request);
+        return Results.Ok(result);
+    }
+    catch (PaginationConfigurationException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+});
+```
+
+`JsonStringEnumConverter` is recommended so clients can send operators as strings, for example `"StartsWith"` instead of numeric enum values.
+
+## Offset Pagination Request
+
+`PaginationRequest` supports paging, filters, sorts, and group validation.
+
+```json
+{
+  "page": 1,
+  "pageSize": 25,
+  "filters": [
+    {
+      "field": "name",
+      "operator": "StartsWith",
+      "value": "An"
+    },
+    {
+      "field": "city",
+      "operator": "In",
+      "value": ["Bern", "Zurich"]
+    }
+  ],
+  "sorts": [
+    {
+      "field": "age",
+      "descending": true
+    }
+  ],
+  "groups": [
+    {
+      "field": "city"
+    }
+  ]
+}
+```
+
+Response:
+
+```json
+{
+  "items": [],
+  "page": 1,
+  "pageSize": 25,
+  "totalCount": 0,
+  "totalPages": 0
+}
+```
+
+## Keyset Pagination Request
+
+Use `KeysetPaginationRequest` for cursor-based pagination. It requires at least one configured sort field.
+
+First page:
+
+```json
+{
+  "pageSize": 25,
+  "filters": [],
+  "sorts": [
+    {
+      "field": "city"
+    },
+    {
+      "field": "id"
+    }
+  ],
+  "groups": []
+}
+```
+
+Next page with a composite cursor:
+
+```json
+{
+  "pageSize": 25,
+  "after": {
+    "values": [
+      {
+        "field": "city",
+        "value": "Bern"
+      },
+      {
+        "field": "id",
+        "value": 10
+      }
+    ]
+  },
+  "filters": [],
+  "sorts": [
+    {
+      "field": "city"
+    },
+    {
+      "field": "id"
+    }
+  ],
+  "groups": []
+}
+```
+
+The cursor values must use the same field order as `sorts`.
+
+Response:
+
+```json
+{
+  "items": [],
+  "pageSize": 25,
+  "next": null,
+  "previous": null,
+  "hasNextPage": false,
+  "hasPreviousPage": false
+}
+```
+
+## Generated Methods
+
+Every profile generates:
+
+- `ApplyTo(query, request)`: applies filters, sorting, and offset paging.
+- `ApplyToWithoutPaging(query, request)`: applies filters and sorting only.
+- `ToPagedResult(query, request)`: returns `PagedResult<TEntity>` with items and total count.
+- `ToKeysetPagedResult(query, request)`: returns `KeysetPagedResult<TEntity>` with cursor metadata.
+- `Validate(PaginationRequest request)`: validates offset request fields and operators.
+- `Validate(KeysetPaginationRequest request)`: validates keyset request fields, operators, sorting, grouping, and cursors.
+- `GetFields()`: returns the configured field metadata.
+
+## Supported Filter Operators
+
+Configure allowed operators per field with `PaginationFilterOperations`.
+
+- `Equals`
+- `NotEquals`
+- `Contains`
+- `StartsWith`
+- `EndsWith`
+- `GreaterThan`
+- `GreaterThanOrEqual`
+- `LessThan`
+- `LessThanOrEqual`
+- `In`
+
+Only configured operations are accepted. For example, a field configured with `Equals` rejects `Contains`.
+
+## Field Mapping
+
+Frontend field names do not need to match entity property names.
+
+```csharp
+[PaginationField("displayName", nameof(Customer.Name), Sort = true)]
+```
+
+The client sends:
+
+```json
+{
+  "field": "displayName"
+}
+```
+
+The generated query uses:
+
+```csharp
+entity.Name
+```
+
+Nested paths are supported:
+
+```csharp
+[PaginationField("city", "Address.City", Filters = PaginationFilterOperations.Equals)]
+```
+
+The generated query uses:
+
+```csharp
+entity.Address.City
+```
+
+## Validation And Safety
+
+The backend configuration is the source of truth. Requests are rejected when they reference:
+
+- an unknown filter field
+- a filter operator that is not allowed for that field
+- a sort field that is not configured for sorting
+- a group field that is not configured for grouping
+- an invalid keyset cursor
+
+The generated code does not dynamically build property access from request strings. Request field names are matched against generated switch cases, and each case uses compile-time member access.
+
+## Grouping
+
+`GroupDescriptor` fields are validated by the generated profile, but the library does not shape grouped result DTOs for you. This lets you safely accept or reject grouping requests, then build the aggregation shape that your API needs.
+
+## Sample
+
+A Minimal API sample using PostgreSQL is available in:
 
 ```text
-.
-├── src/                       # Application and library projects (packed as NuGet packages)
-├── tests/                     # Test projects (xUnit v3, Microsoft.Testing.Platform)
-├── .github/                   # Workflows, issue and pull request templates
-├── Directory.Build.props      # Shared build and package settings
-├── Directory.Packages.props   # Central package versions
-├── global.json                # Pinned .NET SDK and test runner
-├── GitVersion.yml             # Versioning configuration
-├── NuGet.config               # Package sources and source mapping
-├── renovate.json5             # Dependency update configuration
-└── AGENTS.md                  # Instructions for AI coding agents
+samples/SecureHive.Pagination.SampleApi
 ```
 
-Conventions:
+The sample includes an `.http` file with offset pagination, keyset pagination, composite cursor, filter, sort, and validation examples.
 
-- Put production projects in `src/` and test projects in `tests/`.
-- Name test projects `<Project>.Test` and `<Project>.IntegrationTest`. They get access
-  to `internal` members of `<Project>` automatically.
-- Projects in `tests/` reference xUnit, code coverage, and TRX reporting automatically.
-  Do not add these packages again.
-- Add package versions only to `Directory.Packages.props`, never to a project file.
-- Commit the `packages.lock.json` files. CI restores in locked mode and fails if
-  they are out of date.
+## Development
 
-Example: add a library and its tests
+Requires the .NET SDK pinned in `global.json` and a running Docker engine for the integration tests (PostgreSQL and SQL Server via Testcontainers). Run all checks (build, test, lint, license) with:
 
 ```bash
-dotnet new classlib -o src/My.Library
-dotnet new console -o tests/My.Library.Test
-dotnet sln add src/My.Library tests/My.Library.Test
-dotnet add tests/My.Library.Test reference src/My.Library
+make check
 ```
 
-## CI/CD
-
-All workflows use the reusable workflows from
-[Neskatin/Workflows](https://github.com/Neskatin/Workflows).
-
-| Workflow                                            | Trigger                                    | What it does                                                         |
-|-----------------------------------------------------|--------------------------------------------|----------------------------------------------------------------------|
-| [PR Validation](.github/workflows/pr.yml)           | Pull requests to `main`, manual            | Lint, test, build, and pack (no publishing)                          |
-| [Nightly](.github/workflows/nightly.yml)            | Daily at 02:00 UTC on `main`, manual       | Lint, test, build, and NuGet Audit (fails on high vulnerabilities)   |
-| [Deployment](.github/workflows/deployment.yml)      | Push to `main` with changes in `src/` etc. | Version, pack, publish to GitHub Packages, tag `v<version>` and `latest` |
-
-Publishing and tagging run in the GitHub Environment `Blueprint.Dotnet`. Add protection
-rules there if releases need an approval.
-
-## Versioning
-
-Versions are calculated by [GitVersion](https://gitversion.net) from git history and
-`v`-prefixed tags. By default, each release increments the patch version. To bump a
-different part, add one of these to a commit message (the
-[pull request template](.github/pull_request_template.md) has a block for it):
-
-```text
-+semver: major
-+semver: minor
-+semver: patch
-```
-
-Run `make version` to see the version for the current commit.
-
-## Dependency updates
-
-[Renovate](https://docs.renovatebot.com) opens pull requests for NuGet packages, the
-.NET SDK in `global.json`, and the tools in `dotnet-tools.json` once a month. Minor
-and patch NuGet updates are grouped, major updates get their own pull request.
-Security updates ignore the schedule. Nothing is merged automatically.
-
-## License compliance
-
-`make license` checks all direct and transitive packages against the allowed licenses
-in `nuget-allowed-types.json`. Run it whenever you add or update a package. Use the
-other `nuget-*.json` files to ignore packages or to fix packages with missing or
-wrong license information.
-
-## AI coding agents
-
-`AGENTS.md` contains the rules for coding, testing, architecture, and pull requests.
-`CLAUDE.md` and `GEMINI.md` reference it, so all agents follow the same rules.
-Update `AGENTS.md` when your project's conventions change.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Record notable changes in
-[CHANGELOG.md](CHANGELOG.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
