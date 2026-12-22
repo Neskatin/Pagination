@@ -58,7 +58,7 @@ public sealed partial class PaginationProfileGenerator
         builder.AppendLine("        var query = ApplyToWithoutPaging(source, request);");
         builder.AppendLine("        var page = SecureHive.Pagination.PaginationPage.NormalizePage(request.Page);");
         builder.AppendLine("        var pageSize = SecureHive.Pagination.PaginationPage.NormalizePageSize(request.PageSize);");
-        builder.AppendLine("        return query.Skip((page - 1) * pageSize).Take(pageSize);");
+        builder.AppendLine("        return ApplyPaging(query, page, pageSize);");
         builder.AppendLine("    }");
         builder.AppendLine();
 
@@ -93,7 +93,7 @@ public sealed partial class PaginationProfileGenerator
         builder.AppendLine("        var pageSize = SecureHive.Pagination.PaginationPage.NormalizePageSize(request.PageSize);");
         builder.AppendLine("        var filtered = ApplyToWithoutPaging(source, request);");
         builder.AppendLine("        var totalCount = filtered.Count();");
-        builder.AppendLine("        var items = filtered.Skip((page - 1) * pageSize).Take(pageSize).ToList();");
+        builder.AppendLine("        var items = ApplyPaging(filtered, page, pageSize).ToList();");
         builder.Append("        return new SecureHive.Pagination.PagedResult<").Append(profile.EntityType).AppendLine(">(items, page, pageSize, totalCount);");
         builder.AppendLine("    }");
         builder.AppendLine();
@@ -124,7 +124,12 @@ public sealed partial class PaginationProfileGenerator
         builder.AppendLine("            query = ApplyBeforeCursor(query, request);");
         builder.AppendLine("        }");
         builder.AppendLine();
-        builder.AppendLine("        query = ApplySorting(query, request.Sorts);");
+        builder.AppendLine("        // Backward requests read in reverse order so that the items closest to the cursor are taken.");
+        builder.AppendLine("        var isBackward = request.Before is not null;");
+        builder.AppendLine("        IReadOnlyList<SecureHive.Pagination.SortDescriptor> sorts = isBackward");
+        builder.AppendLine("            ? request.Sorts.Select(sort => sort with { Descending = !sort.Descending }).ToArray()");
+        builder.AppendLine("            : request.Sorts;");
+        builder.AppendLine("        query = ApplySorting(query, sorts);");
         builder.AppendLine("        var items = query.Take(pageSize + 1).ToList();");
         builder.AppendLine("        var hasExtraItem = items.Count > pageSize;");
         builder.AppendLine("        if (hasExtraItem)");
@@ -132,18 +137,37 @@ public sealed partial class PaginationProfileGenerator
         builder.AppendLine("            items.RemoveAt(items.Count - 1);");
         builder.AppendLine("        }");
         builder.AppendLine();
+        builder.AppendLine("        if (isBackward)");
+        builder.AppendLine("        {");
+        builder.AppendLine("            items.Reverse();");
+        builder.AppendLine("        }");
+        builder.AppendLine();
         builder.AppendLine("        return new SecureHive.Pagination.KeysetPagedResult<").Append(profile.EntityType).AppendLine(">(");
         builder.AppendLine("            items,");
         builder.AppendLine("            pageSize,");
         builder.AppendLine("            items.Count == 0 ? null : CreateCursor(items[^1], request.Sorts),");
         builder.AppendLine("            items.Count == 0 ? null : CreateCursor(items[0], request.Sorts),");
-        builder.AppendLine("            hasExtraItem,");
-        builder.AppendLine("            request.After is not null || request.Before is not null);");
+        builder.AppendLine("            isBackward || hasExtraItem,");
+        builder.AppendLine("            isBackward ? hasExtraItem : request.After is not null);");
         builder.AppendLine("    }");
         builder.AppendLine();
 
+        RenderApplyPaging(builder, profile);
         RenderApplyFilter(builder, profile);
         RenderApplySorting(builder, profile);
         RenderKeysetCursorMethods(builder, profile);
+    }
+
+    private static void RenderApplyPaging(StringBuilder builder, ProfileModel profile)
+    {
+        builder.Append("    private static IQueryable<").Append(profile.EntityType).Append("> ApplyPaging(IQueryable<").Append(profile.EntityType).AppendLine("> query, int page, int pageSize)");
+        builder.AppendLine("    {");
+        builder.AppendLine("        // Skip only accepts int offsets, so pages beyond that range are treated as empty.");
+        builder.AppendLine("        var offset = (page - 1L) * pageSize;");
+        builder.AppendLine("        return offset > int.MaxValue");
+        builder.AppendLine("            ? query.Where(entity => false)");
+        builder.AppendLine("            : query.Skip((int)offset).Take(pageSize);");
+        builder.AppendLine("    }");
+        builder.AppendLine();
     }
 }

@@ -105,5 +105,36 @@ public sealed class OffsetPaginationTests
         Assert.Equal(4, result.TotalCount);
         Assert.Equal(2, result.TotalPages);
     }
+
+    [Theory]
+    [InlineData(int.MaxValue, 2)]
+    [InlineData(int.MaxValue, int.MaxValue)]
+    [InlineData(65537, 65536)]
+    public void ApplyTo_OffsetExceedsIntRange_ReturnsEmptyItems(int page, int pageSize)
+    {
+        // Arrange
+        var request = new PaginationRequest { Page = page, PageSize = pageSize };
+
+        // Act
+        var result = CustomerPagination.ApplyTo(CustomerPaginationTestData.CreateCustomers(), request).ToArray();
+
+        // Assert
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public void ToPagedResult_OffsetExceedsIntRange_ReturnsEmptyItemsAndTotalCount()
+    {
+        // Arrange
+        var request = new PaginationRequest { Page = int.MaxValue, PageSize = 2 };
+
+        // Act
+        var result = CustomerPagination.ToPagedResult(CustomerPaginationTestData.CreateCustomers(), request);
+
+        // Assert
+        Assert.Empty(result.Items);
+        Assert.Equal(int.MaxValue, result.Page);
+        Assert.Equal(4, result.TotalCount);
+    }
 }
 

@@ -138,5 +138,21 @@ public sealed class FilteringTests
 
         Assert.Equal([3], result);
     }
+
+    [Theory]
+    [InlineData(PaginationFilterOperator.Equals, "1", new[] { 2, 4 })]
+    [InlineData(PaginationFilterOperator.In, "[0, 2]", new[] { 1, 3 })]
+    [InlineData(PaginationFilterOperator.In, "[0, \"Disabled\"]", new[] { 1, 3 })]
+    public void ApplyToWithoutPaging_JsonNumericEnumValues_ReturnsMatchingResults(PaginationFilterOperator filterOperator, string json, int[] expectedIds)
+    {
+        // Arrange
+        using var document = JsonDocument.Parse(json);
+
+        // Act
+        var result = CustomerPaginationTestData.ApplyFilter("status", filterOperator, document.RootElement);
+
+        // Assert
+        Assert.Equal(expectedIds, result);
+    }
 }
 

@@ -178,6 +178,56 @@ public sealed class PaginationApiDatabaseTests
         Assert.Equal(HttpStatusCode.BadRequest, status);
     }
 
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public async Task PostKeyset_BeforeCursor_ReturnsImmediatelyPrecedingPage(IntegrationDatabaseProvider provider)
+    {
+        // Arrange
+        var database = fixture.GetDatabase(provider);
+        await database.ResetAndSeedAsync();
+        await using var api = await PaginationTestApi.StartAsync(database.Configure);
+        var request = new KeysetPaginationRequest
+        {
+            PageSize = 2,
+            Before = new KeysetCursor
+            {
+                Values = [new KeysetCursorValue { Field = IntegrationCustomerFieldNames.Id, Value = 5 }]
+            },
+            Sorts = [Sort(IntegrationCustomerFieldNames.Id)]
+        };
+
+        // Act
+        var result = await api.PostKeysetAsync(request);
+
+        // Assert
+        Assert.Equal([3, 4], result.Items.Select(item => item.Id).ToArray());
+        Assert.True(result.HasNextPage);
+        Assert.True(result.HasPreviousPage);
+    }
+
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public async Task PostOffset_OffsetExceedsIntRange_ReturnsEmptyItems(IntegrationDatabaseProvider provider)
+    {
+        // Arrange
+        var database = fixture.GetDatabase(provider);
+        await database.ResetAndSeedAsync();
+        await using var api = await PaginationTestApi.StartAsync(database.Configure);
+        var request = new PaginationRequest
+        {
+            Page = int.MaxValue,
+            PageSize = 2,
+            Sorts = [Sort(IntegrationCustomerFieldNames.Id)]
+        };
+
+        // Act
+        var result = await api.PostOffsetAsync(request);
+
+        // Assert
+        Assert.Empty(result.Items);
+        Assert.Equal(5, result.TotalCount);
+    }
+
     private static FilterDescriptor Filter(string field, PaginationFilterOperator filterOperator, object? value) =>
         new()
         {

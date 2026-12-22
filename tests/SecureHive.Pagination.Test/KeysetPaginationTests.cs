@@ -106,8 +106,8 @@ public sealed class KeysetPaginationTests
         var result = CustomerPagination.ToKeysetPagedResult(CustomerPaginationTestData.CreateCustomers(), request);
 
         Assert.Equal([3, 2], result.Items.Select(customer => customer.Id));
-        Assert.False(result.HasNextPage);
-        Assert.True(result.HasPreviousPage);
+        Assert.True(result.HasNextPage);
+        Assert.False(result.HasPreviousPage);
     }
 
     [Fact]
@@ -241,6 +241,69 @@ public sealed class KeysetPaginationTests
         Assert.Null(result.Next);
         Assert.Null(result.Previous);
         Assert.False(result.HasNextPage);
+        Assert.True(result.HasPreviousPage);
+    }
+
+    [Theory]
+    [InlineData(false, new[] { 2, 3 })]
+    [InlineData(true, new[] { 3, 2 })]
+    public void ToKeysetPagedResult_BeforeCursorWithMultiplePrecedingPages_ReturnsImmediatelyPrecedingPage(bool descending, int[] expectedIds)
+    {
+        // Arrange
+        var request = new KeysetPaginationRequest
+        {
+            PageSize = 2,
+            Before = new KeysetCursor
+            {
+                Values =
+                [
+                    new KeysetCursorValue { Field = "id", Value = descending ? 1 : 4 }
+                ]
+            },
+            Sorts =
+            [
+                new SortDescriptor { Field = "id", Descending = descending }
+            ]
+        };
+
+        // Act
+        var result = CustomerPagination.ToKeysetPagedResult(CustomerPaginationTestData.CreateCustomers(), request);
+
+        // Assert
+        Assert.Equal(expectedIds, result.Items.Select(customer => customer.Id));
+        Assert.True(result.HasNextPage);
+        Assert.True(result.HasPreviousPage);
+        Assert.Equal(expectedIds[0], Assert.Single(result.Previous!.Values).Value);
+        Assert.Equal(expectedIds[1], Assert.Single(result.Next!.Values).Value);
+    }
+
+    [Fact]
+    public void ToKeysetPagedResult_CompositeBeforeCursorWithMixedDirections_ReturnsImmediatelyPrecedingPage()
+    {
+        // Arrange
+        var request = new KeysetPaginationRequest
+        {
+            PageSize = 2,
+            Before = new KeysetCursor
+            {
+                Values =
+                [
+                    new KeysetCursorValue { Field = "city", Value = "Zurich" },
+                    new KeysetCursorValue { Field = "id", Value = 2 }
+                ]
+            },
+            Sorts =
+            [
+                new SortDescriptor { Field = "city" },
+                new SortDescriptor { Field = "id", Descending = true }
+            ]
+        };
+
+        // Act
+        var result = CustomerPagination.ToKeysetPagedResult(CustomerPaginationTestData.CreateCustomers(), request);
+
+        // Assert
+        Assert.Equal([1, 4], result.Items.Select(customer => customer.Id));
         Assert.True(result.HasPreviousPage);
     }
 }

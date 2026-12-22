@@ -126,7 +126,7 @@ public static class PaginationValueConverter
 
         if (targetType.IsEnum)
         {
-            return Enum.Parse(targetType, json.GetString()!, ignoreCase: true);
+            return Enum.ToObject(targetType, JsonSerializer.Deserialize(json.GetRawText(), Enum.GetUnderlyingType(targetType))!);
         }
 
         return JsonSerializer.Deserialize(json.GetRawText(), targetType);
