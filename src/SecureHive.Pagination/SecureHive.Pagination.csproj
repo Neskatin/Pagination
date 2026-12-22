@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Runtime models, configuration attributes, and conversion helpers for pagination, filtering, and sorting with SecureHive.Pagination. Supports offset and keyset pagination without an Entity Framework Core dependency.</Description>
+  </PropertyGroup>
+
+</Project>
