@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using SecureHive.Pagination;
 
@@ -153,6 +154,26 @@ public sealed class FilteringTests
 
         // Assert
         Assert.Equal(expectedIds, result);
+    }
+
+    [Fact]
+    public void ApplyToWithoutPaging_InFilter_UsesEnumerableContains()
+    {
+        // Arrange
+        var request = new PaginationRequest
+        {
+            Filters = [new FilterDescriptor { Field = "displayName", Operator = PaginationFilterOperator.In, Value = new[] { "Ben" } }]
+        };
+
+        // Act
+        var query = CustomerPagination.ApplyToWithoutPaging(CustomerPaginationTestData.CreateCustomers(), request);
+
+        // Assert
+        var where = Assert.IsAssignableFrom<MethodCallExpression>(query.Expression);
+        var quote = Assert.IsType<UnaryExpression>(where.Arguments[1]);
+        var predicate = Assert.IsAssignableFrom<LambdaExpression>(quote.Operand);
+        var contains = Assert.IsAssignableFrom<MethodCallExpression>(predicate.Body);
+        Assert.Equal(typeof(Enumerable), contains.Method.DeclaringType);
     }
 }
 

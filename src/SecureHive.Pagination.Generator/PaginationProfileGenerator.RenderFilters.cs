@@ -100,7 +100,8 @@ public sealed partial class PaginationProfileGenerator
         builder.Append("                        var values = SecureHive.Pagination.PaginationValueConverter.ConvertArray<")
             .Append(field.FieldType)
             .AppendLine(">(filter.Value);");
-        builder.Append("                        return query.Where(entity => values.Contains(entity.")
+        // Called explicitly because C# 14 binds values.Contains(...) to the span overload, which expression interpreters cannot run.
+        builder.Append("                        return query.Where(entity => System.Linq.Enumerable.Contains(values, entity.")
             .Append(field.EntityPath)
             .AppendLine("));");
         builder.AppendLine("                    }");

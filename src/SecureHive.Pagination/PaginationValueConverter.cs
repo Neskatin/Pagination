@@ -84,6 +84,27 @@ public static class PaginationValueConverter
                 : DateTime.Parse(System.Convert.ToString(value, CultureInfo.InvariantCulture)!, CultureInfo.InvariantCulture);
         }
 
+        if (targetType == typeof(DateOnly))
+        {
+            return value is DateOnly dateOnly
+                ? dateOnly
+                : DateOnly.Parse(System.Convert.ToString(value, CultureInfo.InvariantCulture)!, CultureInfo.InvariantCulture);
+        }
+
+        if (targetType == typeof(TimeOnly))
+        {
+            return value is TimeOnly timeOnly
+                ? timeOnly
+                : TimeOnly.Parse(System.Convert.ToString(value, CultureInfo.InvariantCulture)!, CultureInfo.InvariantCulture);
+        }
+
+        if (targetType == typeof(TimeSpan))
+        {
+            return value is TimeSpan timeSpan
+                ? timeSpan
+                : TimeSpan.Parse(System.Convert.ToString(value, CultureInfo.InvariantCulture)!, CultureInfo.InvariantCulture);
+        }
+
         if (value is string stringValue)
         {
             return System.Convert.ChangeType(stringValue, targetType, CultureInfo.InvariantCulture);
@@ -126,9 +147,18 @@ public static class PaginationValueConverter
 
         if (targetType.IsEnum)
         {
-            return Enum.ToObject(targetType, JsonSerializer.Deserialize(json.GetRawText(), Enum.GetUnderlyingType(targetType))!);
+            return Enum.ToObject(targetType, DeserializeJsonElement(json, Enum.GetUnderlyingType(targetType))!);
         }
 
-        return JsonSerializer.Deserialize(json.GetRawText(), targetType);
+        return DeserializeJsonElement(json, targetType);
+    }
+
+    private static object? DeserializeJsonElement(JsonElement json, Type targetType)
+    {
+        // Primitives use source-generated metadata; only custom types need reflection-based serialization.
+        var typeInfo = PaginationJsonContext.Default.GetTypeInfo(targetType);
+        return typeInfo is null
+            ? json.Deserialize(targetType)
+            : json.Deserialize(typeInfo);
     }
 }

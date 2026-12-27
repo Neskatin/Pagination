@@ -7,9 +7,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-27
+
+### Added
+
+- Filters and cursors support `DateOnly`, `TimeOnly`, and `TimeSpan` fields.
+
 ### Changed
 
 - `SecureHive.Pagination` now includes the source generator, so a single package reference is enough.
+- JSON numbers and booleans in filters and cursors no longer require reflection-based JSON serialization.
+- Generated `In` filters call `Enumerable.Contains` instead of the span overload, so they also work with interpreted expressions.
 
 ### Removed
 
