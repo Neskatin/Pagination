@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `SecureHive.Pagination` now includes the source generator, so a single package reference is enough.
+
+### Removed
+
+- **Breaking:** The separate `SecureHive.Pagination.Generator` package is no longer published. Remove its reference when upgrading.
+
 ## [1.0.0] - 2026-12-22
 
 ### Added

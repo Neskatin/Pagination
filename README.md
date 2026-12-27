@@ -9,20 +9,19 @@ Source-generated pagination, filtering, sorting, keyset pagination, and request 
 
 The library lets your frontend send a generic pagination request while your backend controls exactly which fields and operations are allowed. The source generator emits profile-specific query code, so configured fields become direct member access such as `entity.Name` or `entity.Address.City` instead of runtime string-based property lookup.
 
-## Packages
+## Installation
 
-The packages are published to [GitHub Packages](https://github.com/Neskatin/Pagination/packages). Install the runtime package and the source generator package:
+The package is published to [GitHub Packages](https://github.com/Neskatin/Pagination/packages).
 
 ```xml
 <PackageReference Include="SecureHive.Pagination" Version="x.y.z" />
-<PackageReference Include="SecureHive.Pagination.Generator" Version="x.y.z" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 ```
 
-`SecureHive.Pagination` contains the request/result DTOs, attributes, enums, and runtime conversion helpers.
+It contains the request/result DTOs, attributes, enums, and runtime conversion helpers, plus the source generator that emits the strongly typed pagination code at compile time.
 
-`SecureHive.Pagination.Generator` emits the strongly typed pagination code at compile time.
+When upgrading from 1.0.0, remove the `SecureHive.Pagination.Generator` package reference. The generator is now included in the main package, and the separate package no longer receives updates.
 
-The runtime package does not depend on EF Core. The generated methods work with `IQueryable<TEntity>`, so they can be used with EF Core or other LINQ providers that can translate the generated query.
+The package does not depend on EF Core. The generated methods work with `IQueryable<TEntity>`, so they can be used with EF Core or other LINQ providers that can translate the generated query.
 
 ## Configure Fields
 
