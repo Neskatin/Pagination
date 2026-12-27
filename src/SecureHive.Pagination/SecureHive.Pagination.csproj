@@ -1,7 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Runtime models, configuration attributes, and conversion helpers for pagination, filtering, and sorting with SecureHive.Pagination. Supports offset and keyset pagination without an Entity Framework Core dependency.</Description>
+    <Description>Source-generated filtering, sorting, offset and keyset pagination, and request validation for IQueryable queries. Includes the source generator, runtime models, and configuration attributes, without an Entity Framework Core dependency.</Description>
   </PropertyGroup>
+
+  <!-- Build-order reference only: the generator is shipped inside this package and must not run on this project. -->
+  <ItemGroup>
+    <ProjectReference Include="..\SecureHive.Pagination.Generator\SecureHive.Pagination.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\SecureHive.Pagination.Generator\bin\$(Configuration)\netstandard2.0\SecureHive.Pagination.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="..\SecureHive.Pagination.Generator\bin\$(Configuration)\netstandard2.0\SecureHive.Pagination.Generator.pdb" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
 
 </Project>
