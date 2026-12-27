@@ -23,6 +23,8 @@ When upgrading from 1.0.0, remove the `SecureHive.Pagination.Generator` package 
 
 The package does not depend on EF Core. The generated methods work with `IQueryable<TEntity>`, so they can be used with EF Core or other LINQ providers that can translate the generated query.
 
+Native AOT is not supported: the generated methods compose queries at runtime, which [EF Core does not support under Native AOT](https://learn.microsoft.com/en-us/ef/core/performance/nativeaot-and-precompiled-queries).
+
 ## Configure Fields
 
 You can configure pagination in two ways:
